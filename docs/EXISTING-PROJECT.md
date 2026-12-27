@@ -38,7 +38,7 @@ cd "${P:?}" && ls -d AGENTS.md AGENTS.override.md CLAUDE.md .claude .codex .agen
 `.claude` か `.agents` が出たら、ひな形と同じ名前のSkillがないかも見る。
 
 ```sh
-cd "${P:?}" && ls -ld .claude/skills .agents/skills; for s in "${RAY:?}"/template/.agents/skills/*; do n=$(basename "$s"); for d in .claude .agents; do [ -e "$d/skills/$n" ] && echo "同じ名前: $d/skills/$n"; done; done
+cd "${P:?}" && ls -ld .claude/skills .agents/skills; for s in "${RAY:?}"/template/.agents/skills/*/; do n=$(basename "$s"); for d in .claude .agents; do [ ! -L "$d/skills" ] && [ ! -L "$d/skills/$n" ] && [ -e "$d/skills/$n" ] && echo "同じ名前: $d/skills/$n"; done; done
 ```
 
 - `->` が出た(リンク)：`.claude/skills -> ../.agents/skills` だけなら、ひな形と同じで問題ない。ほかのリンクなら、先へ進まず管理者に尋ねる。
@@ -50,7 +50,7 @@ cd "${P:?}" && ls -ld .claude/skills .agents/skills; for s in "${RAY:?}"/templat
 D=.claude/skills; N=handoff; git ls-files "$D/$N"
 ```
 
-何も出なければ、個人用のSkill。名前だけを変え、**コミットしない。**
+何も出なければ、Gitで管理していないSkill。名前だけを変え、**ここではコミットしない。**
 
 ```sh
 [ ! -e "$D/my-$N" ] && mv "$D/$N" "$D/my-$N" && ls "$D/my-$N"
@@ -74,21 +74,41 @@ git commit -m "chore: rename my skill" -- "$D/$N" "$D/my-$N" && git show --stat 
 
 ## 3. コピーする
 
-既にあるファイルは上書きされない。
+既にあるファイルは、上書きしない。ひな形と同じ名前で、Gitで管理していないファイルがあれば、何もコピーせずに止まる。
 
 ```sh
-cd "${P:?}" && { cp -RPn "${RAY:?}"/template/. .; ls .claude/settings.json .claude/skills/handoff/SKILL.md .codex/config.toml .codex/rules/ray.rules AGENTS.md CLAUDE.md; }
+cd "${P:?}" && T="${RAY:?}/template" && F=$(git -C "$T" ls-files) && {
+U=$(echo "$F" | while read -r f; do [ -f "$f" ] && [ -z "$(git ls-files -- "$f")" ] && ! cmp -s "$T/$f" "$f" && echo "先に確かめる: $f"; done)
+if [ -n "$U" ]; then echo "$U"; else echo "$F" | while read -r f; do if [ -e "$f" ] || [ -L "$f" ]; then echo "残した: $f"; else mkdir -p "$(dirname "$f")" && cp -P "$T/$f" "$f" || echo "失敗: $f"; fi; done
+ls .claude/settings.json .claude/skills/handoff/SKILL.md .codex/config.toml .codex/rules/ray.rules AGENTS.md CLAUDE.md; fi; }
 ```
 
-6つの名前がすべて出れば正しい。
+| 出たもの | 行うこと |
+|---|---|
+| 6つの名前 | 正しい。その上に `残した:` があれば、4も行う |
+| `先に確かめる:` | 下の「Gitで管理していないファイルがあるとき」へ |
+| `失敗:`、または6つの名前がそろわない | コピーできていない。4で合わせても足りなければ、止める |
+
+**Gitで管理していないファイルがあるとき。** そのまま進めると、個人用の設定や規約が、ひな形と一緒にコミットされる。出たファイルを1つずつ開き、共有してよい内容かを確かめる。鍵がなくても、自分だけの設定なら共有しない。
+
+- **すべて共有してよい：** ひな形より先に、それだけをコミットする。こうしておけば、後でひな形を外しても元の内容に戻せる。`名前` は、出たファイルに替える。
+
+  ```sh
+  git add 名前 && git commit -m "chore: add my AI settings" -- 名前
+  ```
+
+- **個人用の内容が混ざっている：** 消さずに、プロジェクトの外へ移す。Gitでは戻せない。その設定なしでは困るか、`.gitignore` で共有しないと決めているファイルなら、導入を止める。
+- **判断できない：** 導入を止める。
+
+終わったら、上のコピーをやり直す。
 
 ## 4. 既にあった設定を合わせる(2で名前が出た場合だけ)
 
-**コピーは、既にあるファイルを残し、何も表示しない。そのままでは、保護が入っていない。** ひな形との差を確認する。
+**`残した:` と出たファイルには、まだ保護が入っていない。** ひな形との差を確認する。
 
 ```sh
-cd "${P:?}" && for f in .claude/settings.json .codex/config.toml .codex/rules/ray.rules CLAUDE.md AGENTS.md; do echo "== $f"; diff "$f" "${RAY:?}/template/$f"; done
-for s in "${RAY:?}"/template/.agents/skills/*; do n=$(basename "$s"); echo "== $n"; diff -r "$s" ".agents/skills/$n"; done
+cd "${P:?}" && for f in .claude/settings.json .codex/config.toml .codex/rules/ray.rules CLAUDE.md AGENTS.md .agents/skills/SOURCES.md; do echo "== $f"; diff "$f" "${RAY:?}/template/$f"; done
+for s in "${RAY:?}"/template/.agents/skills/*/; do n=$(basename "$s"); echo "== $n"; diff -r "$s" ".agents/skills/$n"; done
 ```
 
 `>` で始まる行は、自分のファイルに足りないもの。エディターで手で合わせる。
@@ -98,6 +118,7 @@ for s in "${RAY:?}"/template/.agents/skills/*; do n=$(basename "$s"); echo "== $
 | `.claude/settings.json`、`.codex/config.toml` | **ひな形の行をすべて入れる。** 同じ項目で値が違えば、ひな形の値にする。自分だけの項目は残してよい。ただし、許可を広げるもの、フック、MCP、接続先を変えるものは外す |
 | `.codex/rules/ray.rules` | ひな形と同じにする |
 | `.agents/skills/` の中のSkill | 差が出たら、自分の同じ名前のSkillが残っている。上書きせず、2の「自分のSkillの名前を変える」を行い、3からやり直す |
+| `.agents/skills/SOURCES.md` | Skillの取得元の記録。元の内容を残し、ひな形の内容を足す |
 | `CLAUDE.md` | 1行目に `@AGENTS.md` を足す |
 | `AGENTS.md` | ひな形の「共通」「資源の使い方」「日本語の文書」「検証と完了」を足す。自分の規約は残す。食い違う文は、どちらかに決める |
 | `AGENTS.override.md` | Codexが `AGENTS.md` の代わりに読むので、残すと規約が効かない。下の「AGENTS.override.mdを外す」を行う |
@@ -154,7 +175,7 @@ git diff --cached --name-status
 | `AGENTS.md`、`CLAUDE.md`、`.claude/`、`.codex/`、`.agents/skills/` の、ひな形にあるファイルとリンクだけ(変更がないものは出ない)。`D AGENTS.override.md` もよい | 正しい |
 | 何も出ない | 1行目のエラーを見る。表示の理由が分からなければ止める |
 | ほかの名前がある | `git restore --staged 名前` で外す(ファイルは消えない) |
-| `ignored` と出た | `.gitignore` から外して、やり直す |
+| `ignored` と出た | `.gitignore` が、ひな形のファイルを除いている。共有しないと決めた行なら、外さずに導入を止める。そうでなければ、その行を外してやり直す |
 
 元から設定ファイルがあったなら、`git diff --cached` で中身も確認する。**鍵、トークン、個人用のパスがあれば、コミットしない。**
 

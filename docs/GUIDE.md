@@ -97,7 +97,7 @@ git switch main && git merge work/task && git status -sb
 
 Pushも人が行う。
 
-**使いたい手順書(Skill)があるとき。** ふつうは、日本語で頼めばAIが選ぶ。名前を指定したいときは、[Skillsの表](../README.md#共通の手順書skills) を見る。
+**使いたい手順書(Skill)があるとき。** 日本語で頼めばAIが選ぶが、選ばれないこともある。名前を指定したいときは、[Skillsの表](../README.md#共通の手順書skills) を見る。
 
 ## 1. 新しいPC(1回だけ)
 
@@ -114,7 +114,7 @@ Pushも人が行う。
 **1. フォルダを作り、ひな形をコピーする。** 2か所の `my-app` は、好きな名前に変えてよい。
 
 ```sh
-git config user.name && git config user.email && mkdir ~/my-app && cd ~/my-app && git init -qb main && printf '.env\n.env.*\n.DS_Store\n' > .gitignore && git add .gitignore && git commit -qm "chore: start" && cp -RPn ~/ray/template/. . && echo 準備完了
+git config user.name && git config user.email && mkdir ~/my-app && cd ~/my-app && git init -qb main && printf '.env\n.env.*\n.DS_Store\n' > .gitignore && git add .gitignore && git commit -qm "chore: start" && git -C ~/ray archive HEAD:template | tar -xf - && [ -f AGENTS.md ] && echo 準備完了
 ```
 
 正しい結果：名前、メールアドレス、`準備完了` の3行が出る。
@@ -146,7 +146,13 @@ git commit -qm "chore: add AI environment template ($(git -C ~/ray rev-parse --s
 
 ## 3. 作業を始める前の確認
 
-**設定ファイルがない場合や、Codexでプロジェクトが未信頼の場合は、保護が効かない。エラーも出ない。** 初回と、PC、プロジェクト、CLIの版、個人設定、ローカル設定のどれかが変わったときは、使うCLIの分をすべて確認する。Claude CodeだけならAとC、CodexだけならAとB。後からもう片方を使うときは、その前に残りを確認する。1つでも違えば始めない。どれもAIに依頼を送らない(LLMを呼ばない)ので、契約の利用枠は減らない。
+**設定ファイルがない場合や、Codexでプロジェクトが未信頼の場合は、保護が効かない。エラーも出ない。**
+
+- **行うとき：** 初回と、PC、プロジェクト、CLIの版、個人設定、ローカル設定のどれかが変わったとき。
+- **行うところ：** Claude CodeだけならAとC、CodexだけならAとB。後からもう片方を使うときは、その前に残りを確認する。
+- **1つでも違えば始めない。**
+
+どれもAIに依頼を送らない(LLMを呼ばない)ので、契約の利用枠は減らない。
 
 **A. ファイルと版**(ターミナル。プロジェクトの中で)
 
@@ -156,6 +162,7 @@ git commit -qm "chore: add AI environment template ($(git -C ~/ray rev-parse --s
 | `ls .claude/settings.json .claude/skills/handoff/SKILL.md .codex/config.toml .codex/rules/ray.rules AGENTS.md CLAUDE.md` | 6つとも出る |
 | `ls .claude/settings.local.json` | 「No such file」。あれば中身を確かめる |
 | `claude --version`、`codex --version` | 使うCLIの版が、[確認済みの版](#8-cliを更新したとき) と同じ。違えば8章に従う |
+| Codexを使うなら `ls ~/.config/git/credentials` | 「No such file」。ファイルが出たら、**Codexを使わない。** Gitのパスワードが平文で入っていて、Codexから読める([対処](#9-守れないこと)) |
 
 **B. Codex** 1から4の順に確認する。ターミナルで行い、4の `/status` だけはCodexの入力欄で行う。対話画面を開く前に、1を済ませる。
 
@@ -164,7 +171,7 @@ git commit -qm "chore: add AI environment template ($(git -C ~/ray rev-parse --s
 | 1 | `codex doctor`。保存済みのキーは消えない。接続の確認のため、OpenAIなどと通信する | `stored auth mode` がAPIキーでない。`model provider` が `openai`、`ChatGPT inference URL` が `https://chatgpt.com/` で始まる。`MCP servers` が `0`。0でなければ、下の方法で切る |
 | 2 | `diff -r ~/ray/template/.codex .codex` で、ひな形との差を見る。その後、`codex` を起動してフォルダを信頼し、終了する | 差が何も出ないか、自分で足した行だけ。覚えのない差があれば信頼しない。自分のリポジトリだけを信頼する |
 | 3 | 下の「読み取りの確認」 | `DUMMY` が「保護なし」の下に1回だけ出て、「保護あり」の下は `Operation not permitted` になる(WSL2では `Permission denied` など)。**「保護あり」の下に `DUMMY` と出たら使わない。** ほかのエラーは原因不明なので、合格にしない |
-| 4 | もう一度 `codex` を起動する。何も送る前に `/status` を開き、右矢印で `Configuration` タブへ移る | `Permissions` が `Profile ray (Ask for approval)`。**`Approve for me` なら、別のAIが承認する。使わない** |
+| 4 | もう一度 `codex` を起動する。何も送る前に `/status` を開き、右矢印で `Configuration` タブへ移る | `Permissions` が `Profile ray (Ask for approval)`。**`Approve for me` なら、別のAIが承認する。使わない。** 見終わったら、`/quit` でターミナルに戻る |
 
 読み取りの確認(3)。新しい名前のダミーを作り、それだけを消す。既にある `.env` には触れない。
 
@@ -190,6 +197,8 @@ enabled = false
 | `/mcp` | 接続中のMCPが0件。あれば `Disable in this project` を選び、`/exit` で終了し、`claude` を起動し直して、もう一度 `/mcp` で確かめる。0件にできなければ使わない。**プラグインのMCPは、ひな形でも `claude mcp list` でも防げない** |
 | `/permissions` | 個人設定からの覚えのない許可がない |
 
+見終わったら、`/exit` でターミナルに戻る。
+
 ## 4. 使っている間の条件
 
 次をすべて守る。[herdr](optional/herdr.md#3-使っている間の条件) を使うときは、守ることが増える。
@@ -208,7 +217,7 @@ enabled = false
 
 ## 5. ひな形の更新を反映する
 
-新しい版が出たときに、プロジェクトごとに行う。自分で書き足した内容は残る。同じ場所を書き換えていたときは、何も変えずに止まる。
+新しい版が出たときに、プロジェクトごとに行う。更新する場所と重ならなければ、自分で書き足した内容は残る。重なったときは、何も変えずに止まる。
 
 AIを終了し、**ターミナル**で、上から順に行う。
 
@@ -220,32 +229,31 @@ AIを終了し、**ターミナル**で、上から順に行う。
 
 `取得した` と出なければ、ここで止める。
 
-**2. 今の版の番号を調べる。** プロジェクトのフォルダへ移って行う。
+**2. 更新があるかを見る。** 入れたときのコミットから、今の版の番号を読み取り、新しいひな形との差を出す。`my-app` は、自分のプロジェクトの名前に変える。
 
 ```sh
-cd ~/my-app && git status -sb && git log --oneline --grep='AI environment template'
+cd ~/my-app && git switch main && git status -sb && OLD=$(git log -1 --format=%s --grep='^chore: .* AI environment template (' | sed 's/.*(\([0-9a-f]*\))$/\1/') && echo "今の版: $OLD" && git -C ~/ray diff --stat "$OLD" HEAD -- template && echo 差を調べた
 ```
 
-1行目が `## main` で始まるブランチ名で、変更が残っていないことを確かめる。その下の一覧で、いちばん上の行の最後にある括弧の中が、今の版の番号。v0.1.0なら `3149eec`。
+| 出たもの | 行うこと |
+|---|---|
+| `今の版:` の下にファイルの一覧があり、最後に `差を調べた` | 3へ進む。`## main` のすぐ下に自分の変更が出ていれば、先にコミットする |
+| 一覧がなく、`差を調べた` だけ | 既に同じ版。更新は要らない |
+| `差を調べた` が出ない | 番号を読み取れていない。v0.1.0を入れたと分かっていれば、`OLD=3149eec` を実行して3へ進む。分からなければ止める |
 
-**3. 差を反映する。** まず、作業ブランチを作る。
-
-```sh
-git switch -c work/update-template
-```
-
-次に、`3149eec` を、2で調べた番号に替えて実行する。
+**3. 差を反映する。** 同じターミナルで行う。作業ブランチを作れたときだけ、差が入る。
 
 ```sh
-OLD=3149eec
-git -C ~/ray diff --binary "$OLD" HEAD -- template | git apply -p2 --index && git diff --cached --stat && echo 反映した
+B=work/template-$(git -C ~/ray rev-parse --short HEAD)
+git switch -c "$B" && git -C ~/ray diff --binary "$OLD" HEAD -- template | git apply -p2 --index && git diff --cached --stat && echo 反映した
 ```
 
 | 出たもの | 行うこと |
 |---|---|
 | 変わったファイルの一覧と `反映した` | 4へ進む |
 | `patch does not apply` や `does not match index` | 自分の変更と重なった。何も変わっていない。下の「重なったとき」へ |
-| `No valid patches in input` | `bad revision` も出ていれば、番号が違う。番号を直してやり直す。出ていなければ、既に同じ版なので、更新は要らない |
+| `already exists` | 前に作ったブランチが残っている。何も変わっていない。1行目の最後に `-2` を付けてやり直す |
+| ほかのエラー | 止める |
 
 **4. 確かめて、コミットする。** `git diff --cached` で中身を読み、覚えのない変更がなければコミットする。
 
@@ -253,7 +261,7 @@ git -C ~/ray diff --binary "$OLD" HEAD -- template | git apply -p2 --index && gi
 git commit -qm "chore: update AI environment template ($(git -C ~/ray rev-parse --short HEAD))" && git log --oneline -1
 ```
 
-**5. [3章](#3-作業を始める前の確認) をやり直す。** 正しければ、[毎日の使い方](#毎日の使い方) の手順5と同じように、`main` に統合する。ブランチの名前は `work/update-template`。
+**5. [3章](#3-作業を始める前の確認) をやり直す。** 正しければ、[毎日の使い方](#毎日の使い方) の手順5と同じように、`main` に統合する。ブランチの名前は、`git branch --show-current` で出る。
 
 **重なったとき。** `error: patch failed:` の後に出たファイルだけを、手で直す。まず、そのファイルを外して、残りを反映する。`AGENTS.md` を、出たファイルの名前に替える。2つ以上あれば、`--exclude=` を名前の数だけ並べる。
 
@@ -267,7 +275,13 @@ git -C ~/ray diff --binary "$OLD" HEAD -- template | git apply -p2 --index --exc
 git -C ~/ray diff "$OLD" HEAD -- template/AGENTS.md
 ```
 
-`+` で始まる行をエディターで足し、`-` で始まる行を消す。直したファイルを `git add 名前` で加え、4へ進む。**外したファイルを直し忘れると、新しい設定が入らない。** 保護の設定(`.claude/settings.json`、`.codex/`)の直し方が分からなければ、コミットせずに止める。
+`+` で始まる行をエディターで足し、`-` で始まる行を消す。直したら、新しいひな形と比べる。
+
+```sh
+diff ~/ray/template/AGENTS.md AGENTS.md
+```
+
+`<` で始まる行は、ひな形にあって、自分のファイルにない行。**自分でわざと変えた行のほかに残っていれば、まだ反映できていない。** 外したファイルをすべて比べ終えたら、`git add 名前` で加え、4へ進む。保護の設定(`.claude/settings.json`、`.codex/`)の直し方が分からなければ、コミットせずに止める。
 
 Skillsの取得元と更新の仕方は [SOURCES.md](../template/.agents/skills/SOURCES.md)。
 

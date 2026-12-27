@@ -108,34 +108,62 @@ curl -fsSL https://chatgpt.com/codex/install.sh | sh -s -- --release 0.180.0
 
 ### 1. プロジェクトから外す
 
-まず、プロジェクトの中で、変更が残っていないかと、ひな形をどのコミットで入れたかを見る(ターミナル)。1行目のブランチ名が `main` でなければ(`## main-test` なども別のブランチ)、`git switch main` で移ってからやり直す。変更が残っていれば、先に自分の作業の分だけをコミットする。`??` で出た個人用の設定や履歴は、コミットせずに残してよい。
+プロジェクトの中で、ひな形を入れたコミットと、更新したコミットを探す(ターミナル)。
 
 ```sh
-git status -sb
-git log --oneline -- .claude/settings.json .codex/config.toml
+git switch main && git status -sb && git log --oneline --grep='^chore: .* AI environment template'
 ```
 
-コミットの一覧のいちばん上が、ひな形を入れたコミット(手順のとおりなら `chore: add AI environment template`)なら、それを打ち消す。履歴は残り、元からあった設定も戻る。`abc1234` は、その行の先頭の英数字に置き換える。その上に `chore: update AI environment template` だけがあれば、ひな形を更新した分なので、`abc1234` の所に、一覧の上から順に、すべての番号を空白で区切って並べる。ほかのコミットがあれば、後から設定を変えているので、下の「手で外す」に進む。
+変更が残っていれば、先に自分の作業の分だけをコミットする。`??` で出た個人用の設定や履歴は、コミットせずに残してよい。コミットが1つも出なければ、入れたときの文が違うので、止めて管理者に尋ねる。
+
+次に、出たコミットを、新しい順にすべて打ち消す。履歴は残る。
 
 ```sh
-git switch -c work/remove-template && git revert --no-edit abc1234 && git show --stat
+git switch -c work/remove-template && git revert --no-edit $(git log --format=%h --grep='^chore: .* AI environment template') && echo 打ち消した
 ```
 
-消えたのがひな形のファイルだけなら、`main` に統合する。`CONFLICT` と出たら、後から書き換えたファイルがある。`git revert --abort` で戻し、次の「手で外す」を行う。
+- `打ち消した` と出た：下の「確かめて、統合する」へ進む。
+- `CONFLICT` と出た：ひな形のファイルを、後から書き換えている。`git revert --abort` で戻し、「手で外す」を行う。
+- ほかのエラー：止める。
 
-**手で外す**(打ち消せない場合だけ)。`main` にいるなら、先に `git switch -c work/remove-template` で移る。次に、ひな形を入れたコミットで変わったファイルを見る。
+**手で外す**(`CONFLICT` と出た場合だけ)。ひな形が足したファイルのうち、**後から一度も変えていないものだけ**を一覧にする。
 
 ```sh
-git show --name-status --format= abc1234
+L=$(git log --diff-filter=A --name-only --format= --grep='^chore: .* AI environment template' | grep -vxE 'AGENTS.md|CLAUDE.md' | while read -r f; do [ -n "$(git ls-files -- "$f")" ] && [ -z "$(git log --format=%h --invert-grep --grep='^chore: .* AI environment template' -- "$f")" ] && echo "$f"; done); echo "$L"
 ```
 
-| 行の先頭 | 意味 | 行うこと |
-|---|---|---|
-| `A` | ひな形と一緒に足したファイル | `git rm 名前` で消す。Skillは `git rm -r .agents/skills/名前` でまとめて消せる。自分の規約を書いた `AGENTS.md` と、それを読み込む `CLAUDE.md` は残してよい |
-| `M` | 前からあったファイル | **消さない。** エディターで、ひな形から足した行だけを外す |
-| `D` | 導入のときに外したファイル | 要るなら `git restore --source=abc1234^ 名前` で戻す |
+自分で足したファイルがないことを確かめてから、一覧のファイルだけを消す。**Skillのフォルダごと消さない。** 後から足した自分のファイルも消えるため。
 
-**この一覧にないファイルは消さない。** 終わったら、変えたファイルだけをコミットし、`git diff main...HEAD` を見てから `main` に統合する。
+```sh
+echo "$L" | git rm -q --pathspec-from-file=- && git status -s
+```
+
+一覧に出なかったものは、消さずに、エディターで直す。
+
+| 残ったファイル | 行うこと |
+|---|---|
+| ひな形より前からあったもの | ひな形から足した行だけを外す |
+| 導入の後に、自分で変えたもの | 残したい内容がなければ、`git rm 名前` で1つずつ消す |
+| 判断できないもの | 残す |
+
+導入のときに外した `AGENTS.override.md` などが要るなら、入れたコミットの番号を使い、`git restore --source=abc1234^ 名前` で戻す。終わったら、変えたファイルだけをコミットする。
+
+**確かめて、統合する。** 打ち消したコミットの全体を、`main` と比べる。
+
+```sh
+git diff --name-status main...HEAD
+git diff main...HEAD
+```
+
+- 行の先頭が `D` のものは、消えたファイル。**自分で足した規約、設定、Skill、作業のファイルがあれば、統合しない。**
+- 導入の前からあったファイルは、元の内容に戻っている。後から自分で足した行があれば、残っている。
+- `AGENTS.md` が `D` で、そこに書いた自分の規約を残したいなら、次で戻してコミットする。
+
+  ```sh
+  git restore --source=main AGENTS.md CLAUDE.md && git add AGENTS.md CLAUDE.md && git commit -m "docs: keep my rules"
+  ```
+
+**判断できなければ、統合しない。** `main` には、まだ何も起きていない。
 
 **外すと、保護もなくなる。** その後、そのフォルダでAIを使うと、個人設定だけで動く。
 
