@@ -1,6 +1,6 @@
 # macOSで導入する
 
-PCごとに1回だけ行う。終わったら [プロジェクトに入れる](../GUIDE.md#2-プロジェクトに入れる1回だけ) へ進む。
+PCごとに1回だけ行う。終わったら [練習用のプロジェクトを作る](../GUIDE.md#2-新しいプロジェクトを作る1回だけ)。
 
 | 確認できていること | まだのこと |
 |---|---|
@@ -11,25 +11,17 @@ PCごとに1回だけ行う。終わったら [プロジェクトに入れる](.
 ## 0. いま入っているものを見る
 
 ```sh
-git --version; brew --version; gh --version; claude --version; codex --version; herdr --version
+git --version; claude --version; codex --version
 ```
 
-版が表示されたものは導入済みなので、その手順を飛ばす。`command not found` と表示されたもののうち、使うものだけを入れる。Claude CodeとCodexは片方だけでよく、herdrは任意。
+版が表示されたものは導入済みなので、その手順を飛ばす。`command not found` と表示されたもののうち、使うものだけを入れる。Claude CodeとCodexは片方だけでよい。
 
-## 1. 土台を入れる
+## 1. Gitを用意する
 
 **Git**(ない場合だけ)。画面の案内に従って操作し、終わるまで待つ。
 
 ```sh
 xcode-select --install
-```
-
-**Homebrew**(ない場合だけ)。[公式ページ](https://brew.sh/ja/) に載っているコマンドを実行して入れ、最後に表示される `Next steps` のコマンドも実行する。
-
-**GitHub CLI**。このリポジトリを取得するために使う。
-
-```sh
-brew install gh
 ```
 
 **Gitの名前**。空の項目があれば、その項目だけを [設定する](../TROUBLESHOOTING.md#gitの名前)。設定しないと、コミットにPCの名前が残ることがある。
@@ -40,7 +32,7 @@ echo "名前: $(git config --global user.name)"; echo "メール: $(git config -
 
 ## 2. Claude CodeとCodexを入れる
 
-使うものだけを入れる。以後の手順でも、使わないCLIのコマンドは飛ばす。[保護を確かめた版](../GUIDE.md#9-cliを更新したとき) を入れるため、下のコマンドでは版を指定している。
+使うものだけを入れる。以後の手順でも、使わないCLIのコマンドは飛ばす。[保護を確かめた版](../GUIDE.md#8-cliを更新したとき) を入れるため、下のコマンドでは版を指定している。
 
 **Claude Code**([公式の手順](https://code.claude.com/docs/en/setup)) を入れる。
 
@@ -67,13 +59,13 @@ claude --version; codex --version
 codex-cli 0.180.0
 ```
 
-Claude Codeは自動で更新されるので、後で版の数字が変わる。そのときは [CLIを更新したとき](../GUIDE.md#9-cliを更新したとき) に従う。
+Claude Codeは自動で更新されるので、後で版の数字が変わる。そのときは [CLIを更新したとき](../GUIDE.md#8-cliを更新したとき) に従う。
 
 ## 3. 契約のアカウントでログインする
 
 **既にAPIキーでログインしているなら、この先へ進まず止める。** ひな形を入れると、Codexの保存済みAPIキーが消えることがある。
 
-まず、追加の支払いが起きない契約の状態かどうかを [確かめる](../GUIDE.md#8-課金を防ぐ)。次に、使うCLIの今のログイン状態を確認する。1行目がClaude Code、2行目がCodex。
+まず、追加の支払いが起きない契約の状態かどうかを [確かめる](../GUIDE.md#7-課金を防ぐ)。次に、使うCLIの今のログイン状態を確認する。1行目がClaude Code、2行目がCodex。
 
 ```sh
 claude auth status
@@ -94,62 +86,24 @@ codex login
 
 ## 4. このテンプレートを取得する
 
-GitHubにログインし、`~/ray` に取得する。
+`~/ray` に取得する。GitHubのアカウントやログインは要らない。
 
 ```sh
-gh auth login
+git clone https://github.com/Reiki1040/agent-environment-starter.git ~/ray && ls ~/ray/template/AGENTS.md
 ```
 
-```sh
-gh repo clone Reiki1040/agent-environment-starter ~/ray
-```
+正しい結果：最後に、`AGENTS.md` で終わる場所が1行出る。
 
-`already exists` と表示されたら、`~/ray` が既にある。消さずに、取得元、ブランチ、未コミットの変更を見る。表示されなければ、下の「版を確かめる」へ進む。
+**`already exists` と出たら**、`~/ray` が既にある。消さずに、取得元と未コミットの変更を見る。
 
 ```sh
 git -C ~/ray remote get-url origin && git -C ~/ray status -sb
 ```
 
-1行目がこのリポジトリのURL(`Reiki1040/agent-environment-starter` を含む)で、3行目以降に何も出なければ、更新する。
-
-```sh
-git -C ~/ray fetch origin && git -C ~/ray switch main && git -C ~/ray pull --ff-only
-```
-
-- 別のリポジトリか、Gitのフォルダでなかった：`~/ray` には触れない。別の場所に取得し、以後の `~/ray` をその場所に読み替える。
-- 3行目以降に変更が出た、または更新するコマンドが失敗した：消したり戻したりせず、止めて管理者に尋ねる。
-
-**版を確かめる**
-
-```sh
-git -C ~/ray status -sb && git -C ~/ray log -1 --format='%h %cs %s' && ls ~/ray/template/AGENTS.md ~/ray/herdr/config.toml
-```
-
-正しい結果：1行目が `## main...origin/main` で、その下に変更が出ない。次の行の先頭にある短縮コミットID(英数字)が、GitHubに表示される最新のコミットIDの先頭部分と一致する。最後に、2つのファイル名が出る。
-
-## 5. herdrを入れる(任意)
-
-複数のAIを1つの画面で見るための道具。1つずつ使うなら要らず、後からでも入れられる。
-
-```sh
-brew install herdr
-herdr --version
-```
-
-確認済みの版は0.9.5。違う版が表示されたら、[CLIを更新したとき](../GUIDE.md#9-cliを更新したとき) と同じようにする。
-
-**起動する前に**設定ファイルを置く。置かないと、起動時に更新の確認で通信する。
-
-```sh
-ls ~/.config/herdr/config.toml
-```
-
-`No such file` と表示されたら、次のコマンドでコピーする。ファイルがあれば上書きせず、[原本](../../herdr/config.toml) と見比べ、同じ値にする。
-
-```sh
-mkdir -p ~/.config/herdr && cp -n ~/ray/herdr/config.toml ~/.config/herdr/config.toml
-```
+- 1行目に `Reiki1040/agent-environment-starter` があり、3行目以降に何も出ない：取得済み。`git -C ~/ray switch main && git -C ~/ray pull --ff-only` で新しくする。
+- 1行目が別のURLか、Gitのフォルダでなかった：`~/ray` には触れない。別の場所に取得し、以後の `~/ray` をその場所に読み替える。
+- 3行目以降に変更が出た、または新しくするコマンドが失敗した：消したり戻したりせず、止めて管理者に尋ねる。
 
 ## 次に行うこと
 
-いきなり大事なプロジェクトに入れず、まずは練習用のフォルダで [プロジェクトに入れる](../GUIDE.md#2-プロジェクトに入れる1回だけ) を試す。
+いきなり大事なプロジェクトに入れず、まずは [練習用のプロジェクトを作る](../GUIDE.md#2-新しいプロジェクトを作る1回だけ)。複数のAIを1つの画面で見たくなったら、後から [herdr](../optional/herdr.md) を入れられる。

@@ -41,9 +41,11 @@ extends = ":workspace"
 [permissions.ray.network]
 enabled = false
 
-# 1行目は、Skillの説明をAIに渡す指定(日本語の依頼から選べるようにする)。残りは、隔離の外で動く機能を切る
+# 1行目は、Skillの説明をAIに渡す指定(日本語の依頼から選べるようにする)。2行目は、画面を閉じても残る常駐サーバーを自動で起動しない指定。
+# 残りは、隔離の外で動く機能を切る
 [features]
 omit_skill_descriptions = false
+daemon_auto_start = false
 hooks = false
 apps = false
 plugins = false

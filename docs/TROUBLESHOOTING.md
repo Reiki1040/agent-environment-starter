@@ -7,20 +7,20 @@
 | 見えたもの | 意味 | 行うこと |
 |---|---|---|
 | 読み取りの確認で、「保護あり」の下に `DUMMY` と出た | 保護が働いていない | AIを終了し、[信頼と設定](GUIDE.md#3-作業を始める前の確認) を見直す |
-| Codexの `/status` で `Approve for me` | 別のAIが人の代わりに承認する | 終了し、`.codex/config.toml` が [ひな形どおり](GUIDE.md#2-プロジェクトに入れる1回だけ) かを見る |
+| Codexの `/status` で `Approve for me` | 別のAIが人の代わりに承認する | 終了し、`.codex/config.toml` がひな形どおりかを、[3章B](GUIDE.md#3-作業を始める前の確認) の2の方法で見る |
 | Claude Codeの `/sandbox` で `No sandbox` | 隔離が無効 | 終了し、`.claude/settings.json` を見る |
-| `API Usage Billing` | 従量課金になっている | 終了し、[課金](GUIDE.md#8-課金を防ぐ) を確かめる |
+| `API Usage Billing` | 従量課金になっている | 終了し、[課金](GUIDE.md#7-課金を防ぐ) を確かめる |
 | 頼んでいないファイルが消えた、または変わった | 作業の範囲を超えた可能性がある | 統合しない。`git status` と `git diff` を控える |
 
 ## 導入とプロジェクト
 
 | 症状 | 原因と対処 |
 |---|---|
-| `command not found: claude`(`codex`、`herdr` も) | ターミナルを開き直す。直らなければ `ls ~/.local/bin` で名前があるか確かめる。あれば、下の「PATHを足す」を行う |
-| `gh repo clone` で `Could not resolve to a Repository` | リポジトリの名前が違う可能性がある。`Reiki1040/agent-environment-starter` のつづりを確かめる |
+| `command not found: claude`(`codex` も) | ターミナルを開き直す。直らなければ `ls ~/.local/bin` で名前があるか確かめる。あれば、下の「PATHを足す」を行う |
+| `git clone` で `Username for` と聞かれる、または `Repository not found` | URLが違う可能性がある。公開のリポジトリなので、ログインは要らない。何も入力せず `Ctrl+C` で止め、`Reiki1040/agent-environment-starter` のつづりを確かめる |
 | `Please tell me who you are`、または名前が出ない | 下の [Gitの名前](#gitの名前) を設定する |
 | AIのコミットが `couldn't set 'refs/heads/main'` で失敗する | `git branch --show-current` が `main` なら、`main` への直接のコミットを止める保護。`git switch -c work/task` で作業ブランチに移る。ほかのブランチなら原因は別なので、出た文を控えて止める |
-| 2章でコピーした後、6つのファイルがそろわない | 元からあったファイルやフォルダが残っている。[2-4](GUIDE.md#2-4-既にあった設定を合わせる2-2で名前が出た場合だけ) を行う |
+| 既にあるプロジェクトにコピーした後、6つのファイルがそろわない | 元からあったファイルやフォルダが残っている。[設定を合わせる手順](EXISTING-PROJECT.md#4-既にあった設定を合わせる2で名前が出た場合だけ) を行う |
 
 **PATHを足す**(macOS)
 
@@ -36,11 +36,11 @@ echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.profile
 
 ### Gitの名前
 
-Gitのコミットには、名前とメールアドレスが残る。片方だけが未設定なら、その行だけを実行する。GitHubの Settings → Emails に出ている `noreply` のアドレスを使うと、実際のメールアドレスが履歴に残らない。`--global` は、このPCのすべてのプロジェクトに適用される。1つのプロジェクトだけに設定するなら、そのプロジェクトの中で `--global` を外して行う。
+Gitのコミットには、名前とメールアドレスが残る。片方だけが未設定なら、その行だけを実行する。GitHubを使っているなら、Settings → Emails に出ている `noreply` のアドレスにすると、実際のメールアドレスが履歴に残らない。使っていなければ、履歴に残ってもよいアドレスを書く。`--global` は、このPCのすべてのプロジェクトに適用される。1つのプロジェクトだけに設定するなら、そのプロジェクトの中で `--global` を外して行う。
 
 ```sh
 git config --global user.name "表示する名前"
-git config --global user.email "GitHubのnoreplyアドレス"
+git config --global user.email "メールアドレス"
 ```
 
 ## AIの動作
@@ -49,13 +49,27 @@ git config --global user.email "GitHubのnoreplyアドレス"
 |---|---|
 | Codexが `AGENTS.md` や `.codex/` の設定に従わない | フォルダを信頼していない可能性がある。Codexを起動し直し、フォルダを信頼してから、[3章B](GUIDE.md#3-作業を始める前の確認) をやり直す |
 | Codexがログアウトした | APIキーでログインしていたなら、ひな形による動作。ひな形は契約のログインだけを使う。契約で使うなら、`codex login` でログインし直す |
-| Codexが下の階層の `AGENTS.md` を読めない | [2-5](GUIDE.md#2-5-下の階層の規約を見る) の書き換えを行う |
+| Codexが下の階層の `AGENTS.md` を読めない | [下の階層の規約を見る](EXISTING-PROJECT.md#5-下の階層の規約を見る) の書き換えを行う |
 | Codexが `glob` に関するエラーで起動しない | `.codex/config.toml` を書き換えた可能性がある。ひな形と `diff` で比べる |
 | `git push`、`npm install` などが失敗する | AIが実行するコマンドの外部通信は、Pushも含めて、隔離で止めている。AIの提供元との通信とWeb検索は別の経路で、この隔離では止まらない(Web検索は、`deepseek` の専用設定でだけ切っている)。必要なコマンドは、人が自分のターミナルで行う。そこでも失敗するなら、保護ではなく、認証やネットワークなど別の原因を調べる |
 | AIがホームの中の `nvm` や `pyenv` を使えない | Codexのコマンドは、ホームの中では、開いているプロジェクトとGitの設定(`~/.gitconfig`、`~/.config/git/`)しか読めない。テストは人が動かす |
 | MCPが残っている(Claude Codeの `/mcp` が0件でない、`codex doctor` の `MCP servers` が0でなく、`disabled servers` とも同じ数でない) | **切れるまで、AIに作業を頼まない。** MCPは隔離の外で動く。[3章](GUIDE.md#3-作業を始める前の確認) の方法で、このプロジェクトだけ切る。切れなければ、そのCLIを使わない |
-| 利用上限に達した | 追加で買わず、利用上限が解除されるのを待つ。急ぐなら [別のAIに引き継ぐ](GUIDE.md#7-別のaiに引き継ぐ) |
-| herdrの画面を閉じてしまった | AIは動き続けているので、`herdr` で画面に戻る |
+| 利用上限に達した | 追加で買わず、利用上限が解除されるのを待つ。急ぐなら [別のAIに引き継ぐ](GUIDE.md#6-別のaiに引き継ぐ) |
+| Codexの画面を閉じると、作業も止まる | ひな形が、Codexの常駐サーバー(画面を閉じても動き続けるプログラム)を自動で起動しないため。下の [Codexの常駐サーバー](#codexの常駐サーバー) を見る |
+
+### Codexの常駐サーバー
+
+Codexは、そのままでは、画面を開くと常駐サーバーと更新を確認するプロセスを起動し、画面を閉じても残す。確認した版(macOS、0.180.0)では、合わせて約150〜180MBのメモリと、370MBのディスクを使った。ひな形は、この自動起動を止める(`.codex/config.toml` の `daemon_auto_start = false`)。
+
+- **使えなくなること：** 画面を閉じても続く作業など、常駐サーバーに頼る機能は、自動では使えない。長い作業の間は、画面を開いたままにする。
+- **変わらないこと：** 画面での作業と、`codex resume --last` による会話の再開。
+- **止まらないもの：** ひな形のないフォルダで開いたCodexの分と、既に動いている常駐サーバー。
+
+既に動いている常駐サーバーを止めたいときは、ほかのプロジェクトでCodexの作業が動いていないかを確かめてから、次を実行する。更新を確認するプロセスは、このコマンドでは止まらない。
+
+```sh
+codex app-server daemon stop
+```
 
 ## Windows(WSL2)
 
@@ -101,7 +115,7 @@ git status -sb
 git log --oneline -- .claude/settings.json .codex/config.toml
 ```
 
-コミットの一覧のいちばん上が、ひな形を入れたコミット(2章のとおりなら `chore: add AI environment template`)なら、それを打ち消す。履歴は残り、元からあった設定も戻る。`abc1234` は、その行の先頭の英数字に置き換える。それより上に別のコミットがあれば、後から設定を変えているので、下の「手で外す」に進む。
+コミットの一覧のいちばん上が、ひな形を入れたコミット(手順のとおりなら `chore: add AI environment template`)なら、それを打ち消す。履歴は残り、元からあった設定も戻る。`abc1234` は、その行の先頭の英数字に置き換える。その上に `chore: update AI environment template` だけがあれば、ひな形を更新した分なので、`abc1234` の所に、一覧の上から順に、すべての番号を空白で区切って並べる。ほかのコミットがあれば、後から設定を変えているので、下の「手で外す」に進む。
 
 ```sh
 git switch -c work/remove-template && git revert --no-edit abc1234 && git show --stat
@@ -127,18 +141,7 @@ git show --name-status --format= abc1234
 
 ### 2. herdrを外す
 
-```sh
-herdr server stop
-```
-
-herdrの中で動いているAIも終わる。次に、入れた方法に合わせてherdrを消す。
-
-| 入れた方法 | コマンド |
-|---|---|
-| Homebrew(macOS) | `brew uninstall herdr` |
-| このテンプレートのWSL2の手順 | `rm ~/.local/bin/herdr` |
-
-設定、画面の配置、ログは `~/.config/herdr/` に残る。要らなければ、中を見てから消す。
+[herdrの文書の5](optional/herdr.md#5-外す) を見る。
 
 ### 3. CLIを外す
 

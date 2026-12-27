@@ -2,7 +2,7 @@
 
 PCごとに1回だけ行う。Windowsの中で動くLinux(WSL2のUbuntu)に入れる。
 
-> **この手順は、公式の資料から作ったもので、最初から通した確認はまだない。** ひな形の保護も、Linuxでは一度も試していない。[6章](#6-ひな形を試す使い捨て) の結果が出ても、このリポジトリのREADMEで、WSL2が「確認済み」になるまでは、**使い捨てのフォルダでの検証だけに使う。**
+> **この手順は、公式の資料から作ったもので、最初から通した確認はまだない。** ひな形の保護も、Linuxでは一度も試していない。[5章](#5-ひな形を試す使い捨て) の結果が出ても、このリポジトリのREADMEで、WSL2が「確認済み」になるまでは、**使い捨てのフォルダでの検証だけに使う。**
 
 **入力する場所が2つある。** 枠の上の表示を見て、間違えないようにする。
 
@@ -44,16 +44,16 @@ wsl --set-version Ubuntu-22.04 2
 
 ```bash
 lsb_release -ds
-for c in git curl bwrap socat gh claude codex herdr; do echo "$c: $(command -v $c || echo なし)"; done
+for c in git curl bwrap socat claude codex; do echo "$c: $(command -v $c || echo なし)"; done
 ```
 
 | 出た内容 | 行うこと |
 |---|---|
 | `/usr/` か `/home/` で始まる場所 | Ubuntuの中に導入済み。その道具の手順は飛ばす |
-| `なし` | 使うものなら、その道具の手順だけ行う。Claude CodeとCodexは片方だけでよく、herdrは任意 |
+| `なし` | 使うものなら、その道具の手順だけ行う。Claude CodeとCodexは片方だけでよい |
 | `/mnt/` で始まる場所 | Windows側のもの。使わず、Ubuntuの中に入れ直す |
 
-`claude` か `codex` があれば、`claude --version; codex --version` も見る。入れていない方は `command not found` でよい。2章に書いた版と違えば、[CLIを更新したとき](../GUIDE.md#9-cliを更新したとき) に従う。
+`claude` か `codex` があれば、`claude --version; codex --version` も見る。入れていない方は `command not found` でよい。2章に書いた版と違えば、[CLIを更新したとき](../GUIDE.md#8-cliを更新したとき) に従う。
 
 使うものがすべて導入済みなら、[3章](#3-契約のアカウントでログインする) から始める。
 
@@ -83,7 +83,7 @@ wsl -l -v
 
 ### 土台
 
-4つのうち1つでも `なし` か `/mnt/` なら、まとめて実行する。導入済みのものが混ざっていてもよい。
+`git`、`curl`、`bwrap`、`socat` のうち1つでも `なし` か `/mnt/` なら、まとめて実行する。導入済みのものが混ざっていてもよい。
 
 ```bash
 sudo apt update && sudo apt install -y git curl bubblewrap socat
@@ -91,13 +91,11 @@ sudo apt update && sudo apt install -y git curl bubblewrap socat
 
 AIのコマンドの隔離には、両CLIが `bubblewrap` を、Claude Codeが `socat` を使う([Claude Code](https://code.claude.com/docs/en/sandbox-setup)、[Codex](https://learn.chatgpt.com/docs/sandboxing))。Codexは `bubblewrap` がなくても内蔵のもので動くことがあるが、公式の勧めに従って入れる。
 
-GitHub CLIは、[公式の手順](https://github.com/cli/cli/blob/trunk/docs/install_linux.md#debian) の枠を1つ貼り付けて入れる。
-
 ```bash
-git --version; bwrap --version; gh --version
+git --version; bwrap --version
 ```
 
-3つとも版が出れば正しい。Ubuntu 24.04以降では、[追加の設定](../TROUBLESHOOTING.md#windowswsl2) が要ることがある。
+両方の版が出れば正しい。Ubuntu 24.04以降では、[追加の設定](../TROUBLESHOOTING.md#windowswsl2) が要ることがある。
 
 **Gitの名前**。空の項目があれば、その項目だけを [設定する](../TROUBLESHOOTING.md#gitの名前)。設定しないと、コミットにPCの名前が残ることがある。
 
@@ -125,24 +123,11 @@ claude --version; codex --version; command -v claude codex
 
 正しい結果は、`2.1.358 (Claude Code)` と `codex-cli 0.180.0` のうち、入れたCLIの行。場所は `/home/` で始まる。
 
-### herdr(任意)
-
-複数のAIを1つの画面で見るための道具。後からでも入れられる。確認済みの0.9.5を、公式の配布場所から取得する(Intel・AMDのPC用)。
-
-```bash
-T=$(mktemp -d) && cd "$T" &&
-curl -fsSLO https://github.com/herdrdev/herdr/releases/download/v0.9.5/herdr-linux-x86_64 &&
-echo "14d9e8bc8b4a9e0118d77c32266f76d461f09b40342eb23752960bd89f59929d  herdr-linux-x86_64" | sha256sum -c - && mkdir -p ~/.local/bin && install -m 755 herdr-linux-x86_64 ~/.local/bin/herdr
-cd ~
-```
-
-`herdr-linux-x86_64: OK` と出れば正しい。`FAILED` なら入らないので、そこで止める。**起動は、5章で設定を置いた後に行う。**
-
 ## 3. 契約のアカウントでログインする
 
 **既にAPIキーでログインしているなら、ここで止める。** ひな形を入れると、Codexの保存済みAPIキーが消えることがある。Windows側のログインは、Ubuntuには引き継がれない。
 
-まず、追加の支払いが起きない契約の状態かを [確かめる](../GUIDE.md#8-課金を防ぐ)。次に、使うCLIの今の状態を見る。1行目がClaude Code、2行目がCodex。
+まず、追加の支払いが起きない契約の状態かを [確かめる](../GUIDE.md#7-課金を防ぐ)。次に、使うCLIの今の状態を見る。1行目がClaude Code、2行目がCodex。
 
 ```bash
 claude auth status
@@ -165,55 +150,25 @@ codex login
 
 ## 4. このテンプレートを取得する
 
-**既に取得済みなら、cloneし直さない。** 以後の `~/ray` をその場所に読み替え、下の「既にある場合」から行う。
-
-GitHubにログインし、`~/ray` に取得する。`/mnt/c/` など、`/mnt/` の下はWindows側のドライブで、動作が遅く、権限の扱いも変わる。そのため、そこには置かない。
+`~/ray` に取得する。GitHubのアカウントやログインは要らない。`/mnt/c/` など、`/mnt/` の下はWindows側のドライブで、動作が遅く、権限の扱いも変わる。そのため、そこには置かない。**既に別の場所に取得済みなら、cloneし直さず、以後の `~/ray` をその場所に読み替える。**
 
 ```bash
-gh auth login
+git clone https://github.com/Reiki1040/agent-environment-starter.git ~/ray && ls ~/ray/template/AGENTS.md
 ```
 
-```bash
-gh repo clone Reiki1040/agent-environment-starter ~/ray
-```
+正しい結果：最後に、`AGENTS.md` で終わる場所が1行出る。
 
-**既にある場合**(`already exists` と出たときも)。消さずに、取得元、ブランチ、未コミットの変更を見る。初めて取得できたなら、下の「版を確かめる」へ進む。
+**`already exists` と出たら**、`~/ray` が既にある。消さずに、取得元と未コミットの変更を見る。
 
 ```bash
 git -C ~/ray remote get-url origin && git -C ~/ray status -sb
 ```
 
-1行目がこのリポジトリのURL(`Reiki1040/agent-environment-starter` を含む)で、3行目以降に何も出なければ、更新する。
+- 1行目に `Reiki1040/agent-environment-starter` があり、3行目以降に何も出ない：取得済み。`git -C ~/ray switch main && git -C ~/ray pull --ff-only` で新しくする。
+- 1行目が別のURLか、Gitのフォルダでなかった：`~/ray` には触れない。別の場所に取得し、以後の `~/ray` をその場所に読み替える。
+- 3行目以降に変更が出た、または新しくするコマンドが失敗した：消したり戻したりせず、止めて管理者に尋ねる。
 
-```bash
-git -C ~/ray fetch origin && git -C ~/ray switch main && git -C ~/ray pull --ff-only
-```
-
-- 別のリポジトリか、Gitのフォルダでなかった：`~/ray` には触れない。別の場所に取得し、以後の `~/ray` をその場所に読み替える。
-- 3行目以降に変更が出た、または更新するコマンドが失敗した：消したり戻したりせず、止めて管理者に尋ねる。
-
-**版を確かめる**
-
-```bash
-git -C ~/ray status -sb && git -C ~/ray log -1 --format='%h %cs %s' && ls ~/ray/template/AGENTS.md ~/ray/herdr/config.toml
-```
-
-正しい結果：1行目が `## main...origin/main` で、その下に変更が出ない。次の行の先頭にある短縮コミットID(英数字)が、GitHubに表示される最新のコミットIDの先頭部分と一致する。最後に、2つのファイル名が出る。
-
-## 5. herdrの設定を置く(herdrを使う場合)
-
-```bash
-ls ~/.config/herdr/config.toml
-```
-
-`No such file` なら、次を実行してコピーする。ファイルがあれば上書きせず、[原本](../../herdr/config.toml) と見比べて同じ値にする。
-
-```bash
-RAY=~/ray
-mkdir -p ~/.config/herdr && cp -n "$RAY/herdr/config.toml" ~/.config/herdr/config.toml
-```
-
-## 6. ひな形を試す(使い捨て)
+## 5. ひな形を試す(使い捨て)
 
 **Linuxでは初めての確認なので、失敗もありうる。** 失敗したら設定を緩めず、出力を控えて止める。上から順に行う。
 

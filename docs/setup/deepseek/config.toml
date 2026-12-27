@@ -1,4 +1,4 @@
-# DeepSeek専用のCodexの設定。~/.codex-deepseek/config.toml に置く(手順は docs/GUIDE.md の11章)
+# DeepSeek専用のCodexの設定。~/.codex-deepseek/config.toml に置く(手順は docs/optional/deepseek.md)
 # 普段の ~/.codex には何も足さない。キーは、このファイルに書かない
 model = "deepseek-flash"
 model_provider = "deepseek"
