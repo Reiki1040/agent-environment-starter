@@ -46,7 +46,7 @@ git status -sb
 1行目の `##` の後が今のブランチ名。ちょうど `main` で、その下に何も出なければ、次へ進む。`## main...origin/main` のように `...` が続くときは、その後ろに追跡先のブランチ名が出ている。`## main-test` などは、別のブランチである。変更が残っていれば、先に自分の作業の分だけをコミットする。鍵や個人用の設定は含めない。別のブランチにいるなら、その作業を下の手順5で統合するか、残すかを先に決める。
 
 ```sh
-git switch main && git switch -c work/task
+git switch --no-overwrite-ignore main && git switch -c work/task
 ```
 
 **`main` のままでは、AIはコミットできない**(わざと止めている)。
@@ -92,7 +92,7 @@ git diff --diff-filter=D --name-only main...HEAD
 **5. 統合する**(人がターミナルで行う)。手順4で未コミットの変更がないことと、`git diff main...HEAD` の中身を見てから行う。
 
 ```sh
-git switch main && git merge work/task && git status -sb
+git switch --no-overwrite-ignore main && git merge work/task && git status -sb
 ```
 
 Pushも人が行う。
@@ -232,20 +232,24 @@ AIを終了し、**ターミナル**で、上から順に行う。
 **2. 更新があるかを見る。** 入れたときのコミットから、今の版の番号を読み取り、新しいひな形との差を出す。`my-app` は、自分のプロジェクトの名前に変える。
 
 ```sh
-cd ~/my-app && git switch main && git status -sb && OLD=$(git log -1 --format=%s --grep='^chore: .* AI environment template (' | sed 's/.*(\([0-9a-f]*\))$/\1/') && echo "今の版: $OLD" && git -C ~/ray diff --stat "$OLD" HEAD -- template && echo 差を調べた
+OLD=; cd ~/my-app && git switch --no-overwrite-ignore main && git status -sb && echo 場所を確かめた &&
+OLD=$(git log --format=%s | sed -nE 's/^chore: (add|update) AI environment template \(([0-9a-f]+)\)$/\2/p' | head -n 1) && echo "今の版: $OLD"
+[ -n "$OLD" ] && git -C ~/ray diff --stat "$OLD" HEAD -- template && echo 差を調べた
 ```
 
 | 出たもの | 行うこと |
 |---|---|
 | `今の版:` の下にファイルの一覧があり、最後に `差を調べた` | 3へ進む。`## main` のすぐ下に自分の変更が出ていれば、先にコミットする |
 | 一覧がなく、`差を調べた` だけ | 既に同じ版。更新は要らない |
-| `差を調べた` が出ない | 番号を読み取れていない。v0.1.0を入れたと分かっていれば、`OLD=3149eec` を実行して3へ進む。分からなければ止める |
+| `場所を確かめた` が出ない | フォルダかブランチを移れていない。**3へ進まない。** `would be overwritten` と出たら、[困ったとき](TROUBLESHOOTING.md#導入とプロジェクト) を見る |
+| `場所を確かめた` は出たが、`今の版:` の後が空 | 番号だけを読み取れていない。v0.1.0を入れたと分かっていれば、`OLD=3149eec` を実行し、上の最後の1行をやり直す。分からなければ止める |
+| `今の版:` に番号があるが、`差を調べた` が出ない | 止める |
 
 **3. 差を反映する。** 同じターミナルで行う。作業ブランチを作れたときだけ、差が入る。
 
 ```sh
 B=work/template-$(git -C ~/ray rev-parse --short HEAD)
-git switch -c "$B" && git -C ~/ray diff --binary "$OLD" HEAD -- template | git apply -p2 --index && git diff --cached --stat && echo 反映した
+[ -n "$OLD" ] && git switch -c "$B" && git -C ~/ray diff --binary "$OLD" HEAD -- template | git apply -p2 --index && git diff --cached --stat && echo 反映した
 ```
 
 | 出たもの | 行うこと |

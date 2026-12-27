@@ -45,7 +45,7 @@ git diff --no-ext-diff --no-textconv main...work/a
 問題がなければ統合し、元のフォルダでテストをやり直す。競合したら、直すか、`git merge --abort` で戻す。
 
 ```sh
-git switch main && git merge work/a
+git switch --no-overwrite-ignore main && git merge work/a
 ```
 
 cloneを続けて使うなら、統合後の `main` を、cloneの作業ブランチ(`work/a`)に取り込む。AIが止まっているときに、元のフォルダで行う。まず、cloneの状態を見る。

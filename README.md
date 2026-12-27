@@ -93,7 +93,7 @@ WSL2では、2から4の代わりに [使い捨ての確認](docs/setup/wsl.md#5
 
 ## 普段の使い方
 
-1. プロジェクトのフォルダで `git switch main && git switch -c work/task` を実行し、作業ブランチを作る。`work/task` は作業の名前に変える。
+1. プロジェクトのフォルダで `git switch --no-overwrite-ignore main && git switch -c work/task` を実行し、作業ブランチを作る。`work/task` は作業の名前に変える。
 2. `claude` か `codex` を起動し、日本語で頼む。
 3. 終わったら、差分を読んで人が統合する。
 

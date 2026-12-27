@@ -20,7 +20,8 @@
 | `git clone` で `Username for` と聞かれる、または `Repository not found` | URLが違う可能性がある。公開のリポジトリなので、ログインは要らない。何も入力せず `Ctrl+C` で止め、`Reiki1040/agent-environment-starter` のつづりを確かめる |
 | `Please tell me who you are`、または名前が出ない | 下の [Gitの名前](#gitの名前) を設定する |
 | AIのコミットが `couldn't set 'refs/heads/main'` で失敗する | `git branch --show-current` が `main` なら、`main` への直接のコミットを止める保護。`git switch -c work/task` で作業ブランチに移る。ほかのブランチなら原因は別なので、出た文を控えて止める |
-| 既にあるプロジェクトにコピーした後、6つのファイルがそろわない | 元からあったファイルやフォルダが残っている。[設定を合わせる手順](EXISTING-PROJECT.md#4-既にあった設定を合わせる2で名前が出た場合だけ) を行う |
+| `git switch` が `would be overwritten` で止まる | Gitで管理していないファイルを、上書きしないように止めている。何も変わっていない。出た名前のファイルを、プロジェクトの外の新しいフォルダへ移してから、やり直す |
+| 既にあるプロジェクトにコピーした後、6つのファイルがそろわない | `失敗:` と出ていれば、そこで止める。出ていなければ、元からあったファイルやフォルダが残っている。[設定を合わせる手順](EXISTING-PROJECT.md#4-既にあった設定を合わせる2で名前が出た場合だけ) を行う |
 
 **PATHを足す**(macOS)
 
@@ -108,28 +109,42 @@ curl -fsSL https://chatgpt.com/codex/install.sh | sh -s -- --release 0.180.0
 
 ### 1. プロジェクトから外す
 
-プロジェクトの中で、ひな形を入れたコミットと、更新したコミットを探す(ターミナル)。
+**1. 候補を出す。** プロジェクトの中で行う(ターミナル)。
 
 ```sh
-git switch main && git status -sb && git log --oneline --grep='^chore: .* AI environment template'
+git switch --no-overwrite-ignore main && git status -sb && git log --format='%h %s' | grep -E '^[0-9a-f]+ chore: (add|update) AI environment template \([0-9a-f]+\)$'
 ```
 
-変更が残っていれば、先に自分の作業の分だけをコミットする。`??` で出た個人用の設定や履歴は、コミットせずに残してよい。コミットが1つも出なければ、入れたときの文が違うので、止めて管理者に尋ねる。
+変更が残っていれば、先に自分の作業の分だけをコミットする。`??` で出た個人用の設定や履歴は、コミットせずに残してよい。
 
-次に、出たコミットを、新しい順にすべて打ち消す。履歴は残る。
+候補は、新しい順に出る。**いちばん下だけが `add` で、その上がすべて `update` のときだけ、先へ進む。** `add` がない、2つ以上ある、エラーが出た、または自分で文を変えて入れた覚えがあるなら、止めて管理者に尋ねる。
+
+**2. 中身を確かめる。** 括弧の中に、出た行の先頭の番号を、上から順にすべて、空白で区切って書く(`add` だけなら1つ)。
 
 ```sh
-git switch -c work/remove-template && git revert --no-edit $(git log --format=%h --grep='^chore: .* AI environment template') && echo 打ち消した
+C=(def5678 abc1234)
+git show --name-status --format='%n== %h %s' "${C[@]}"
+```
+
+- **ひな形と関係のない名前や、覚えのない変更があれば、止める。**
+- 行の先頭が `D` の名前(`AGENTS.override.md` など)は、次の操作で元に戻る。今も同じ名前のファイルがあれば上書きされるので、先にプロジェクトの外へ移す。
+
+**3. 打ち消す。** 2で確かめた番号だけを、同じ画面で打ち消す。履歴は残る。
+
+```sh
+git switch -c work/remove-template && git revert --no-edit "${C[@]}" && echo 打ち消した
 ```
 
 - `打ち消した` と出た：下の「確かめて、統合する」へ進む。
 - `CONFLICT` と出た：ひな形のファイルを、後から書き換えている。`git revert --abort` で戻し、「手で外す」を行う。
 - ほかのエラー：止める。
 
-**手で外す**(`CONFLICT` と出た場合だけ)。ひな形が足したファイルのうち、**後から一度も変えていないものだけ**を一覧にする。
+**手で外す**(`CONFLICT` と出た場合だけ)。同じ画面で、2で確かめたコミットが足したファイルのうち、**ほかのコミットで一度も変えていないものだけ**を一覧にする。
 
 ```sh
-L=$(git log --diff-filter=A --name-only --format= --grep='^chore: .* AI environment template' | grep -vxE 'AGENTS.md|CLAUDE.md' | while read -r f; do [ -n "$(git ls-files -- "$f")" ] && [ -z "$(git log --format=%h --invert-grep --grep='^chore: .* AI environment template' -- "$f")" ] && echo "$f"; done); echo "$L"
+L=$(git show --diff-filter=A --name-only --format= "${C[@]}" | grep -vxE 'AGENTS.md|CLAUDE.md' | while read -r f; do
+  [ -n "$(git ls-files -- "$f")" ] && [ -z "$(git log --format=%h -- "$f" | grep -vxF "$(printf '%s\n' "${C[@]}")")" ] && echo "$f"
+done); echo "$L"
 ```
 
 自分で足したファイルがないことを確かめてから、一覧のファイルだけを消す。**Skillのフォルダごと消さない。** 後から足した自分のファイルも消えるため。
@@ -146,7 +161,7 @@ echo "$L" | git rm -q --pathspec-from-file=- && git status -s
 | 導入の後に、自分で変えたもの | 残したい内容がなければ、`git rm 名前` で1つずつ消す |
 | 判断できないもの | 残す |
 
-導入のときに外した `AGENTS.override.md` などが要るなら、入れたコミットの番号を使い、`git restore --source=abc1234^ 名前` で戻す。終わったら、変えたファイルだけをコミットする。
+導入のときに外した `AGENTS.override.md` などが要るなら、`add` の番号を使い、`git restore --source=abc1234^ 名前` で戻す。今も同じ名前のファイルがあれば上書きされるので、先にプロジェクトの外へ移す。終わったら、変えたファイルだけをコミットする。
 
 **確かめて、統合する。** 打ち消したコミットの全体を、`main` と比べる。
 
