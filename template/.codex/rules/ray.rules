@@ -1,0 +1,4 @@
+prefix_rule(pattern=["git", "push"], decision="forbidden", justification="Pushは人が自分の端末で行う", match=["git push origin work"])
+prefix_rule(pattern=["sudo"], decision="forbidden", justification="人が自分の端末で行う")
+prefix_rule(pattern=["rm"], decision="prompt", justification="削除は確認する")
+prefix_rule(pattern=["git", ["reset", "clean", "merge"]], decision="prompt", justification="作業を失いうる操作は確認する", match=["git reset --hard", "git clean -fd", "git merge work"], not_match=["git status"])

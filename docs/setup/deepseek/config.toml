@@ -1,0 +1,69 @@
+# DeepSeek専用のCodexの設定。~/.codex-deepseek/config.toml に置く(手順は docs/GUIDE.md の11章)
+# 普段の ~/.codex には何も足さない。キーは、このファイルに書かない
+model = "deepseek-flash"
+model_provider = "deepseek"
+# /model に出す一覧。同じフォルダの models.json。2つのモデルの指示文は、同じ文にする
+model_catalog_json = "models.json"
+
+# 保護の土台。ひな形がない、または信頼していないフォルダでも効く。ひな形があれば、合わさって働く
+approval_policy = "on-request"
+approvals_reviewer = "user"
+default_permissions = "ray"
+
+# 使わない機能と、OpenAI側への送信を切る
+web_search = "disabled"
+check_for_update_on_startup = false
+
+[model_providers.deepseek]
+name = "DeepSeek"
+base_url = "https://api.deepseek.com/"
+wire_api = "responses"
+
+# キーはmacOSのキーチェーンから、起動のたびに読む
+[model_providers.deepseek.auth]
+command = "/usr/bin/security"
+args = ["find-generic-password", "-a", "ray", "-s", "ray-deepseek", "-w"]
+refresh_interval_ms = 0
+
+[permissions.ray]
+extends = ":workspace"
+
+[permissions.ray.filesystem]
+"~" = "deny"
+"~/.gitconfig" = "read"
+"~/.config/git" = "read"
+"~/.config/git/credentials" = "deny"
+
+[permissions.ray.filesystem.":workspace_roots"]
+"." = "write"
+"**/.env" = "deny"
+"**/.env.*" = "deny"
+"**/.npmrc" = "deny"
+"**/*.pem" = "deny"
+
+[permissions.ray.network]
+enabled = false
+
+[features]
+daemon_auto_start = false
+standalone_web_search = false
+image_generation = false
+browser_use = false
+computer_use = false
+apps = false
+plugins = false
+hooks = false
+
+[agents]
+enabled = false
+
+[analytics]
+enabled = false
+
+[feedback]
+enabled = false
+
+# 画面の下に、いつもモデル名を出す
+[tui]
+show_tooltips = false
+status_line = ["model-with-reasoning", "permissions", "current-dir"]

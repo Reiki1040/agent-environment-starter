@@ -1,0 +1,70 @@
+{
+  "env": {
+    "ANTHROPIC_API_KEY": "",
+    "ANTHROPIC_AUTH_TOKEN": "",
+    "ANTHROPIC_BASE_URL": "",
+    "ANTHROPIC_PROFILE": "",
+    "ANTHROPIC_FEDERATION_RULE_ID": "",
+    "CLAUDE_CODE_USE_BEDROCK": "",
+    "CLAUDE_CODE_USE_MANTLE": "",
+    "CLAUDE_CODE_USE_VERTEX": "",
+    "CLAUDE_CODE_USE_FOUNDRY": "",
+    "CLAUDE_CODE_USE_ANTHROPIC_AWS": "",
+    "CLAUDE_CODE_USE_ANTHROPIC_GOOGLE_CLOUD": ""
+  },
+  "apiKeyHelper": "",
+  "disableAllHooks": true,
+  "disableClaudeAiConnectors": true,
+  "allowedMcpServers": [],
+  "permissions": {
+    "defaultMode": "acceptEdits",
+    "disableBypassPermissionsMode": "disable",
+    "blockWritesOutsideWorkingDirectories": true,
+    "deny": [
+      "Read(//**/.env)",
+      "Read(//**/.env.*)",
+      "Read(//**/.npmrc)",
+      "Read(//**/*.pem)",
+      "Edit(//**/.env)",
+      "Edit(//**/.env.*)",
+      "Bash(git push *)",
+      "Bash(sudo *)",
+      "Edit(/.agents/**)",
+      "Edit(/.codex/**)",
+      "Agent",
+      "Workflow",
+      "mcp__*"
+    ],
+    "ask": [
+      "Bash(rm *)",
+      "Bash(git reset *)",
+      "Bash(git clean *)",
+      "Bash(git merge *)",
+      "Edit(//**/AGENTS.md)",
+      "Edit(//**/AGENTS.override.md)",
+      "Edit(//**/CLAUDE.md)"
+    ],
+    "blockReadsOutsideWorkingDirectories": true
+  },
+  "sandbox": {
+    "enabled": true,
+    "failIfUnavailable": true,
+    "autoAllowBashIfSandboxed": true,
+    "allowUnsandboxedCommands": false,
+    "filesystem": {
+      "denyWrite": [
+        "./AGENTS.md",
+        "./**/AGENTS.md",
+        "./**/AGENTS.override.md",
+        "./CLAUDE.md",
+        "./.agents",
+        "./.claude",
+        "./.codex",
+        "./.git/packed-refs",
+        "./.git/refs/heads/main",
+        "./.git/refs/heads/master",
+        "./.git/refs/tags"
+      ]
+    }
+  }
+}

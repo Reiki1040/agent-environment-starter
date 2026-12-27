@@ -1,0 +1,54 @@
+# プロジェクトを「信頼する」と読み込まれる。未信頼だと、何も言わずに無視される
+# 契約のログインだけを使う。APIキーでログイン済みのPCでは、その保存済みキーを消してログアウトさせる
+forced_login_method = "chatgpt"
+approval_policy = "on-request"
+# 確認には人が答える。指定しないと、別のAIが自動で審査して承認することがある(0.180.0の既定)
+approvals_reviewer = "user"
+default_permissions = "ray"
+
+[permissions.ray]
+extends = ":workspace"
+
+[permissions.ray.filesystem]
+"~" = "deny"
+"~/.gitconfig" = "read"
+"~/.config/git" = "read"
+
+[permissions.ray.filesystem.":workspace_roots"]
+"**/.env" = "deny"
+"**/.env.*" = "deny"
+"**/.npmrc" = "deny"
+"**/*.pem" = "deny"
+"." = "write"
+"AGENTS.md" = "read"
+"AGENTS.override.md" = "read"
+# 下の階層の規約は、変更も新規作成も止める。Codexからは読めなくなるので、既に下の階層に規約があるなら、
+# 次の2行を消し、代わりに1つずつ "sub/AGENTS.md" = "read" のように書く(その場合、新規作成は止まらない)
+"*/**/AGENTS.md" = "deny"
+"*/**/AGENTS.override.md" = "deny"
+"CLAUDE.md" = "read"
+".agents" = "read"
+".claude" = "read"
+".codex" = "read"
+".git" = "write"
+".git/packed-refs" = "read"
+".git/config" = "read"
+".git/hooks" = "read"
+".git/refs/heads/main" = "read"
+".git/refs/heads/master" = "read"
+".git/refs/tags" = "read"
+
+[permissions.ray.network]
+enabled = false
+
+# 1行目は、Skillの説明をAIに渡す指定(日本語の依頼から選べるようにする)。残りは、隔離の外で動く機能を切る
+[features]
+omit_skill_descriptions = false
+hooks = false
+apps = false
+plugins = false
+browser_use = false
+computer_use = false
+
+[agents]
+enabled = false

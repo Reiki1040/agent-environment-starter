@@ -1,0 +1,164 @@
+# 困ったとき・元に戻す
+
+症状の表から探す。**直らないときに、保護の設定を消したり緩めたりしない。** 作業をそこで止め、表示された文を控えて、リポジトリの管理者に尋ねる。控えた内容には、メールアドレスや鍵を含めない。
+
+## すぐに止める場合
+
+| 見えたもの | 意味 | 行うこと |
+|---|---|---|
+| 読み取りの確認で、「保護あり」の下に `DUMMY` と出た | 保護が働いていない | AIを終了し、[信頼と設定](GUIDE.md#3-作業を始める前の確認) を見直す |
+| Codexの `/status` で `Approve for me` | 別のAIが人の代わりに承認する | 終了し、`.codex/config.toml` が [ひな形どおり](GUIDE.md#2-プロジェクトに入れる1回だけ) かを見る |
+| Claude Codeの `/sandbox` で `No sandbox` | 隔離が無効 | 終了し、`.claude/settings.json` を見る |
+| `API Usage Billing` | 従量課金になっている | 終了し、[課金](GUIDE.md#8-課金を防ぐ) を確かめる |
+| 頼んでいないファイルが消えた、または変わった | 作業の範囲を超えた可能性がある | 統合しない。`git status` と `git diff` を控える |
+
+## 導入とプロジェクト
+
+| 症状 | 原因と対処 |
+|---|---|
+| `command not found: claude`(`codex`、`herdr` も) | ターミナルを開き直す。直らなければ `ls ~/.local/bin` で名前があるか確かめる。あれば、下の「PATHを足す」を行う |
+| `gh repo clone` で `Could not resolve to a Repository` | リポジトリの名前が違う可能性がある。`Reiki1040/agent-environment-starter` のつづりを確かめる |
+| `Please tell me who you are`、または名前が出ない | 下の [Gitの名前](#gitの名前) を設定する |
+| AIのコミットが `couldn't set 'refs/heads/main'` で失敗する | `git branch --show-current` が `main` なら、`main` への直接のコミットを止める保護。`git switch -c work/task` で作業ブランチに移る。ほかのブランチなら原因は別なので、出た文を控えて止める |
+| 2章でコピーした後、6つのファイルがそろわない | 元からあったファイルやフォルダが残っている。[2-4](GUIDE.md#2-4-既にあった設定を合わせる2-2で名前が出た場合だけ) を行う |
+
+**PATHを足す**(macOS)
+
+```sh
+echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.zprofile
+```
+
+**PATHを足す**(WSL2のUbuntu)
+
+```bash
+echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.profile
+```
+
+### Gitの名前
+
+Gitのコミットには、名前とメールアドレスが残る。片方だけが未設定なら、その行だけを実行する。GitHubの Settings → Emails に出ている `noreply` のアドレスを使うと、実際のメールアドレスが履歴に残らない。`--global` は、このPCのすべてのプロジェクトに適用される。1つのプロジェクトだけに設定するなら、そのプロジェクトの中で `--global` を外して行う。
+
+```sh
+git config --global user.name "表示する名前"
+git config --global user.email "GitHubのnoreplyアドレス"
+```
+
+## AIの動作
+
+| 症状 | 原因と対処 |
+|---|---|
+| Codexが `AGENTS.md` や `.codex/` の設定に従わない | フォルダを信頼していない可能性がある。Codexを起動し直し、フォルダを信頼してから、[3章B](GUIDE.md#3-作業を始める前の確認) をやり直す |
+| Codexがログアウトした | APIキーでログインしていたなら、ひな形による動作。ひな形は契約のログインだけを使う。契約で使うなら、`codex login` でログインし直す |
+| Codexが下の階層の `AGENTS.md` を読めない | [2-5](GUIDE.md#2-5-下の階層の規約を見る) の書き換えを行う |
+| Codexが `glob` に関するエラーで起動しない | `.codex/config.toml` を書き換えた可能性がある。ひな形と `diff` で比べる |
+| `git push`、`npm install` などが失敗する | AIが実行するコマンドの外部通信は、Pushも含めて、隔離で止めている。AIの提供元との通信とWeb検索は別の経路で、この隔離では止まらない(Web検索は、`deepseek` の専用設定でだけ切っている)。必要なコマンドは、人が自分のターミナルで行う。そこでも失敗するなら、保護ではなく、認証やネットワークなど別の原因を調べる |
+| AIがホームの中の `nvm` や `pyenv` を使えない | Codexのコマンドは、ホームの中では、開いているプロジェクトとGitの設定(`~/.gitconfig`、`~/.config/git/`)しか読めない。テストは人が動かす |
+| MCPが残っている(Claude Codeの `/mcp` が0件でない、`codex doctor` の `MCP servers` が0でなく、`disabled servers` とも同じ数でない) | **切れるまで、AIに作業を頼まない。** MCPは隔離の外で動く。[3章](GUIDE.md#3-作業を始める前の確認) の方法で、このプロジェクトだけ切る。切れなければ、そのCLIを使わない |
+| 利用上限に達した | 追加で買わず、利用上限が解除されるのを待つ。急ぐなら [別のAIに引き継ぐ](GUIDE.md#7-別のaiに引き継ぐ) |
+| herdrの画面を閉じてしまった | AIは動き続けているので、`herdr` で画面に戻る |
+
+## Windows(WSL2)
+
+公式の資料に基づくもので、実機では試していない。
+
+| 症状 | 原因と対処 |
+|---|---|
+| `wsl --install` で説明だけが出る | WSLは導入済み。PowerShellで `wsl --list --online` を実行して名前を確認し、`wsl --install -d Ubuntu-22.04` を実行する |
+| 導入が `0.0%` で止まる | PowerShellで `wsl --install --web-download -d Ubuntu-22.04` を実行する |
+| 仮想化や `Virtual Machine Platform` のエラー | [Microsoftの対処](https://learn.microsoft.com/ja-jp/windows/wsl/troubleshooting) に従う。PCの設定(BIOS)の変更が必要になることがある |
+| `Sandboxing requires WSL2`、`Exec format error` | WSL1になっている。[控えを作ってから変換する](setup/wsl.md#0-どこから始めるか) |
+| Claude Codeの `/sandbox` に `Dependencies` だけが出る | 何が足りないかが示される。`sudo apt install bubblewrap socat` を実行した後、Claude Codeを起動し直す |
+| `bwrap` があるのに、`setting up uid map: Permission denied` などと出る | Ubuntu 24.04以降のAppArmorの制限による。`bwrap` だけを許す方法は、[Claude Codeの手順](https://code.claude.com/docs/en/sandbox-troubleshooting#apparmor-restriction-stops-bubblewrap) と [Codexの手順](https://learn.chatgpt.com/docs/sandboxing) にある。PC全体の制限は外さない。22.04では通常不要 |
+| `command -v claude` が `/mnt/` で始まる | Windows版が見えている。Ubuntuの中に入れ直す |
+| Claude Codeのログイン時に、ブラウザーが開かない、または `localhost` のエラーになる | `c` を押してURLをコピーし、Windowsのブラウザーで開く。表示された文字列をUbuntuの `Paste code here` に貼る。貼れなければ、右クリックで貼り付けるか、`Shift+Insert` を押す |
+| Codexのログインが戻ってこない | ChatGPTのセキュリティ設定でデバイスコードでのログインを有効にしてから、`codex login --device-auth` を実行する |
+| 動作が遅い、またはリンクが壊れる | プロジェクトが `/mnt/c/` などのWindows側のドライブにある。Ubuntuのホームの下にcloneし直す |
+
+## 前の版に戻す
+
+更新後の確認に失敗したときに使う。失敗したCLIだけを、版を指定して入れ直す(macOSかUbuntuのターミナル)。1つ目がClaude Code、2つ目がCodex。
+
+```sh
+curl -fsSL https://claude.ai/install.sh | bash -s 2.1.358
+```
+
+```sh
+curl -fsSL https://chatgpt.com/codex/install.sh | sh -s -- --release 0.180.0
+```
+
+`claude --version` と `codex --version` で版を確かめ、[3章](GUIDE.md#3-作業を始める前の確認) をやり直す。Claude Codeは、その後また自動で更新される。直るまでの間だけ自動更新を止めるなら、`DISABLE_AUTOUPDATER=1 claude` で起動する。npmやHomebrewで入れたものは、その道具で戻す。
+
+## 元に戻す
+
+必要なところまで行えばよい。**消す前に、残したい作業がないかを見る。**
+
+### 1. プロジェクトから外す
+
+まず、プロジェクトの中で、変更が残っていないかと、ひな形をどのコミットで入れたかを見る(ターミナル)。1行目のブランチ名が `main` でなければ(`## main-test` なども別のブランチ)、`git switch main` で移ってからやり直す。変更が残っていれば、先に自分の作業の分だけをコミットする。`??` で出た個人用の設定や履歴は、コミットせずに残してよい。
+
+```sh
+git status -sb
+git log --oneline -- .claude/settings.json .codex/config.toml
+```
+
+コミットの一覧のいちばん上が、ひな形を入れたコミット(2章のとおりなら `chore: add AI environment template`)なら、それを打ち消す。履歴は残り、元からあった設定も戻る。`abc1234` は、その行の先頭の英数字に置き換える。それより上に別のコミットがあれば、後から設定を変えているので、下の「手で外す」に進む。
+
+```sh
+git switch -c work/remove-template && git revert --no-edit abc1234 && git show --stat
+```
+
+消えたのがひな形のファイルだけなら、`main` に統合する。`CONFLICT` と出たら、後から書き換えたファイルがある。`git revert --abort` で戻し、次の「手で外す」を行う。
+
+**手で外す**(打ち消せない場合だけ)。`main` にいるなら、先に `git switch -c work/remove-template` で移る。次に、ひな形を入れたコミットで変わったファイルを見る。
+
+```sh
+git show --name-status --format= abc1234
+```
+
+| 行の先頭 | 意味 | 行うこと |
+|---|---|---|
+| `A` | ひな形と一緒に足したファイル | `git rm 名前` で消す。Skillは `git rm -r .agents/skills/名前` でまとめて消せる。自分の規約を書いた `AGENTS.md` と、それを読み込む `CLAUDE.md` は残してよい |
+| `M` | 前からあったファイル | **消さない。** エディターで、ひな形から足した行だけを外す |
+| `D` | 導入のときに外したファイル | 要るなら `git restore --source=abc1234^ 名前` で戻す |
+
+**この一覧にないファイルは消さない。** 終わったら、変えたファイルだけをコミットし、`git diff main...HEAD` を見てから `main` に統合する。
+
+**外すと、保護もなくなる。** その後、そのフォルダでAIを使うと、個人設定だけで動く。
+
+### 2. herdrを外す
+
+```sh
+herdr server stop
+```
+
+herdrの中で動いているAIも終わる。次に、入れた方法に合わせてherdrを消す。
+
+| 入れた方法 | コマンド |
+|---|---|
+| Homebrew(macOS) | `brew uninstall herdr` |
+| このテンプレートのWSL2の手順 | `rm ~/.local/bin/herdr` |
+
+設定、画面の配置、ログは `~/.config/herdr/` に残る。要らなければ、中を見てから消す。
+
+### 3. CLIを外す
+
+ほかのプロジェクトでも使っているなら、CLIを外さない。入れた方法によって、消し方が違う。まず、どこに入ったかを見る。入れていないCLIの分は、エラーが出てよい。
+
+```sh
+ls -l "$(command -v claude)" "$(command -v codex)"
+```
+
+| 場所(矢印の先) | 消し方 |
+|---|---|
+| `~/.local/share/claude/` | `rm ~/.local/bin/claude` と `rm -r ~/.local/share/claude` を実行する([公式](https://code.claude.com/docs/en/setup#uninstall-claude-code)) |
+| `~/.codex/packages/standalone/` | 先に `codex logout` を実行する。次に、`rm ~/.local/bin/codex` と `rm -r ~/.codex/packages/standalone` を実行する。公式の削除手順は見つからず、導入スクリプトが置く場所をもとに書いた |
+| `node_modules/@openai/codex` | `npm uninstall -g @openai/codex` |
+| `Caskroom`、`Cellar` | `brew uninstall` に `brew list` で表示された名前を付ける |
+
+設定、ログイン、会話の履歴は、`~/.claude/`、`~/.claude.json`、`~/.codex/` に残る。**消すと、ほかのプロジェクトの設定と履歴も失う。** 入れ直すつもりなら残す。
+
+### 4. WSL2を外す
+
+**`wsl --unregister` は、Ubuntuの中のファイルをすべて消し、元に戻せない。** ほかの用途で使っていれば、この操作を行わない。必要なものはWindows側に写し、Pushしていないコミットがないかを確かめてから、[Microsoftの説明](https://learn.microsoft.com/ja-jp/windows/wsl/basic-commands) に従う。
+
+「元に戻す」の章では、1の「プロジェクトから外す」だけを、使い捨てのフォルダで試した。2から4の手順は、公式の資料とファイルの配置をもとに書いたもので、実行していない。

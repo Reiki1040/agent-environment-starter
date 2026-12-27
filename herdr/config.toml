@@ -1,0 +1,18 @@
+# herdrの設定。更新の確認と判定規則の取得、会話の自動再開、画面の保存を止める
+onboarding = false
+
+[update]
+version_check = false
+manifest_check = false
+
+[session]
+resume_agents_on_restore = false
+
+[experimental]
+pane_history = false
+
+[ui.toast]
+delivery = "herdr"
+
+[ui.sound]
+enabled = false

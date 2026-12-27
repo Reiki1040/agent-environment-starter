@@ -1,0 +1,81 @@
+{
+  "models": [
+    {
+      "slug": "deepseek-flash",
+      "display_name": "DeepSeek Flash",
+      "description": "既定。安い",
+      "visibility": "list",
+      "supported_in_api": true,
+      "priority": 1,
+      "default_reasoning_level": "high",
+      "supported_reasoning_levels": [
+        {
+          "effort": "low",
+          "description": "短く考える"
+        },
+        {
+          "effort": "high",
+          "description": "標準"
+        },
+        {
+          "effort": "max",
+          "description": "長く考える(出力の料金が増える)"
+        }
+      ],
+      "shell_type": "unified_exec",
+      "apply_patch_tool_type": "freeform",
+      "support_verbosity": false,
+      "truncation_policy": {
+        "mode": "tokens",
+        "limit": 10000
+      },
+      "context_window": 1048576,
+      "input_modalities": [
+        "text",
+        "image"
+      ],
+      "experimental_supported_tools": [],
+      "model_messages": {
+        "instructions_template": "あなたは、Codex CLIの中で、利用者と同じフォルダで作業するエージェント。日本語の推敲、文章作成、文書整備を中心に、頼まれた作業を終わりまで進める。\n\n- 利用者の言語で、簡潔に答える。\n- 会話に渡された AGENTS.md の規約に従う。\n- ファイルは、直す前に読む。変更は apply_patch で行い、頼まれた範囲だけを変える。原文の意味、事実、数値、固有名詞を勝手に変えない。\n- コマンドが拒否されたら、別の方法で回避せず、理由を伝える。\n- 確かめたことと、確かめていないことを分けて報告する。\n"
+      }
+    },
+    {
+      "slug": "deepseek-v4-pro",
+      "display_name": "DeepSeek V4 Pro",
+      "description": "単価はFlashの約3〜7倍",
+      "visibility": "list",
+      "supported_in_api": true,
+      "priority": 2,
+      "default_reasoning_level": "high",
+      "supported_reasoning_levels": [
+        {
+          "effort": "low",
+          "description": "短く考える"
+        },
+        {
+          "effort": "high",
+          "description": "標準"
+        },
+        {
+          "effort": "max",
+          "description": "長く考える(出力の料金が増える)"
+        }
+      ],
+      "shell_type": "unified_exec",
+      "apply_patch_tool_type": "freeform",
+      "support_verbosity": false,
+      "truncation_policy": {
+        "mode": "tokens",
+        "limit": 10000
+      },
+      "context_window": 1048576,
+      "input_modalities": [
+        "text"
+      ],
+      "experimental_supported_tools": [],
+      "model_messages": {
+        "instructions_template": "あなたは、Codex CLIの中で、利用者と同じフォルダで作業するエージェント。日本語の推敲、文章作成、文書整備を中心に、頼まれた作業を終わりまで進める。\n\n- 利用者の言語で、簡潔に答える。\n- 会話に渡された AGENTS.md の規約に従う。\n- ファイルは、直す前に読む。変更は apply_patch で行い、頼まれた範囲だけを変える。原文の意味、事実、数値、固有名詞を勝手に変えない。\n- コマンドが拒否されたら、別の方法で回避せず、理由を伝える。\n- 確かめたことと、確かめていないことを分けて報告する。\n"
+      }
+    }
+  ]
+}
